@@ -11,8 +11,10 @@ interface Props {
   onlyOwned?: boolean;
 }
 
+const EMPTY_OWNED: string[] = [];
+
 export default function AvatarPicker({ value, onChange, onlyOwned }: Props) {
-  const owned = useGameStore((s) => s.profile?.owned ?? []);
+  const owned = useGameStore((s) => s.profile?.owned ?? EMPTY_OWNED);
   const setMenuScreen = useGameStore((s) => s.setMenuScreen);
   const hasProfile = useGameStore((s) => !!s.profile);
   const list = AVATARS.filter((a) => !onlyOwned || a.price === 0 || owned.includes(`avatar:${a.id}`));
