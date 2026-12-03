@@ -17,7 +17,7 @@ import { AVATAR_IDS, DEFAULT_AVATAR } from '../shared/constants.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3001;
-const DIST = join(process.cwd(), 'dist');
+const DIST = join(__dirname, '..', 'dist');
 
 const app = express();
 const httpServer = createServer(app);
