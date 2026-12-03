@@ -89,7 +89,7 @@ export function useGameEvents() {
     return () => {
       socket.off('game:event', onEvent);
       socket.off('profile:update', onProfile);
-      unsub();
+      //unsub();
     };
   }, []);
 }
