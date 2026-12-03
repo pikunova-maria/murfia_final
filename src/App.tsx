@@ -24,29 +24,36 @@ import { useVoiceChat } from './hooks/useVoice';
 import { useGameStore } from './store/gameStore';
 
 export default function App() {
-  return <div>TEST APP</div>;
   useSocket();
   useGameEvents();
   useUiSounds();
   useVoiceChat();
 
-  const profile = useGameStore((s) => s.profile);
-  const view = useGameStore((s) => s.view);
-  const tourney = useGameStore((s) => s.tourney);
-  const ready = useGameStore((s) => s.ready);
-  const connected = useGameStore((s) => s.connected);
-  const serverDown = useGameStore((s) => s.serverDown);
-  const settingsOpen = useGameStore((s) => s.settingsOpen);
-  const dailyBonus = useGameStore((s) => s.dailyBonus);
+ // Читаем только примитивы (булевы значения), чтобы избежать циклов в Zustand v5
+const ready = useGameStore((s) => s.ready);
+const connected = useGameStore((s) => s.connected);
+const serverDown = useGameStore((s) => s.serverDown);
+const settingsOpen = useGameStore((s) => s.settingsOpen);
+const dailyBonus = useGameStore((s) => s.dailyBonus);
+
+// Проверяем наличие объектов через примитивы (true/false)
+const hasProfile = useGameStore((s) => !!s.profile);
+const hasView = useGameStore((s) => !!s.view);
+const hasTourney = useGameStore((s) => !!s.tourney);
+
+// Сами объекты получаем вне селектора (getState не вызывает перерисовку)
+const profile = useGameStore.getState().profile;
+const view = useGameStore.getState().view;
+const tourney = useGameStore.getState().tourney;
 
   let screen: ReactNode;
-  if (!ready) screen = <div className="flex min-h-screen items-center justify-center text-6xl animate-float">🐾</div>;
-  else if (!profile) screen = <Welcome />;
-  else if (tourney) screen = <TourneyRoomView view={tourney} />;
-  else if (!view) screen = <Menu />;
-  else if (view.phase === 'lobby') screen = <RoomLobby view={view} />;
-  else if (view.phase === 'ended') screen = <Results view={view} />;
-  else screen = <Game view={view} />;
+if (!ready) screen = <div className="flex min-h-screen items-center justify-center text-6xl animate-float">🐾</div>;
+else if (!hasProfile) screen = <Welcome />;
+else if (hasTourney) screen = <TourneyRoomView view={tourney!} />;
+else if (!hasView) screen = <Menu />;
+else if (view!.phase === 'lobby') screen = <RoomLobby view={view!} />;
+else if (view!.phase === 'ended') screen = <Results view={view!} />;
+else screen = <Game view={view!} />;
 
   return (
     <div className="min-h-screen">
