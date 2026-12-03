@@ -1,4 +1,3 @@
-console.error("ТЕСТ: СБОРКА РАБОТАЕТ");
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
@@ -8,7 +7,5 @@ import { initSettings } from './lib/settings';
 initSettings();
 
 createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
+  <App />
 );
