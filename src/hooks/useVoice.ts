@@ -25,7 +25,7 @@ export function useVoiceChat() {
   const inRoom = useGameStore((s) => !!s.view || !!s.tourney);
   useEffect(() => { if (!inRoom) voice.stop(false); }, [inRoom]);
 
-  const view = useGameStore((s) => s.view);
+  const view = useGameStore.getState().view; // читаем без подписки
   const volume = useSettings((s) => s.voiceVolume);
   const active = useVoice((s) => s.active);
   //const peers = useVoice((s) => s.peers);
@@ -60,5 +60,5 @@ export function useVoiceChat() {
       if (night && !(mafia && me.mates.includes(id))) muted.add(id);
     }
     voice.setMutedPeers(muted);
-  }, [active, view]);
+  }, [active]);
 }
