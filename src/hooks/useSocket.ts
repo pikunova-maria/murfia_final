@@ -35,7 +35,7 @@ export function useSocket() {
     socket.on('connect_error', onConnectError);
     socket.on('disconnect', onDisconnect);
     socket.on('rooms:list', (rooms) => st().setRooms(rooms));
-    socket.on('game:state', (view) => st().setView(view));
+    //socket.on('game:state', (view) => st().setView(view));
     socket.on('tourney:state', (t) => st().setTourney(t));
     socket.on('chat:history', (msgs) => st().setChat(msgs));
     socket.on('chat:message', (m) => {
