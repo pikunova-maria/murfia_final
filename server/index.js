@@ -51,6 +51,8 @@ const voice = new VoiceHub((pid, event, payload) => {
 
 // ---------------- HTTP ----------------
 app.get('/health', (_req, res) => res.json({ ok: true, rooms: manager.rooms.size, db: store.kind }));
+console.log('🔍 Сервер ищет статику по пути:', DIST);
+console.log('🔍 Папка существует?', existsSync(DIST));
 if (existsSync(DIST)) {
   app.use(express.static(DIST));
   app.get('*', (_req, res) => res.sendFile(join(DIST, 'index.html')));
