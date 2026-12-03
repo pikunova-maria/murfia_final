@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 
 // В разработке клиент (5173) проксирует сокеты на сервер (3001)
 export default defineConfig({
+  base: './',
   plugins: [react()],
   server: {
     port: 5173,
