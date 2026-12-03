@@ -28,9 +28,9 @@ export function useVoiceChat() {
   const view = useGameStore((s) => s.view);
   const volume = useSettings((s) => s.voiceVolume);
   const active = useVoice((s) => s.active);
-  const peers = useVoice((s) => s.peers);
+  //const peers = useVoice((s) => s.peers);
 
-  useEffect(() => { voice.setVolume(volume); }, [volume, peers]);
+  useEffect(() => { voice.setVolume(volume); }, [volume]);
 
   useEffect(() => {
     if (!active) return;
@@ -50,7 +50,8 @@ export function useVoiceChat() {
     voice.setAllowSend(send);
 
     // Кого слушаю
-    for (const id of useVoice.getState().peers) {
+   const currentPeers = useVoice.getState().peers;
+   for (const id of currentPeers) {
       if (open || id === narratorId) continue;
       const other = byId.get(id);
       const otherAlive = !!other?.alive;          // зрители не в players → «не живой»
@@ -59,5 +60,5 @@ export function useVoiceChat() {
       if (night && !(mafia && me.mates.includes(id))) muted.add(id);
     }
     voice.setMutedPeers(muted);
-  }, [active, peers, view]);
+  }, [active, view]);
 }
