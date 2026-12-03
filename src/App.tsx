@@ -24,6 +24,7 @@ import { useVoiceChat } from './hooks/useVoice';
 import { useGameStore } from './store/gameStore';
 
 export default function App() {
+  return <div>TEST APP</div>;
   useSocket();
   useGameEvents();
   useUiSounds();
