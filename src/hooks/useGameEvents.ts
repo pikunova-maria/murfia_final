@@ -78,18 +78,18 @@ export function useGameEvents() {
     socket.on('profile:update', onProfile);
 
     // Изменения собственного состояния: голос принят, ночной ход сделан; раздача карты
-    //const unsub = useGameStore.subscribe((s, prev) => {
-      //const v = s.view;
-      //const pv = prev.view;
-      //if (!v || !pv) return;
-      //if (v.phase === 'vote' && pv.phase === 'vote' && v.me.myVote !== undefined && v.me.myVote !== pv.me.myVote) sfx('voteAccepted');
-      //if (v.phase === 'night' && v.me.acted && !pv.me.acted) sfx('nightAction');
-   //});
+    const unsub = useGameStore.subscribe((s, prev) => {
+      const v = s.view;
+      const pv = prev.view;
+      if (!v || !pv) return;
+      if (v.phase === 'vote' && pv.phase === 'vote' && v.me.myVote !== undefined && v.me.myVote !== pv.me.myVote) sfx('voteAccepted');
+      if (v.phase === 'night' && v.me.acted && !pv.me.acted) sfx('nightAction');
+   });
 
     return () => {
       socket.off('game:event', onEvent);
       socket.off('profile:update', onProfile);
-      //unsub();
+      unsub();
     };
   }, []);
 }
