@@ -18,7 +18,7 @@ jobs:
       run: npm install
 
     - name: 3. Build Project
-      run: npx vite build
+      run: exit 1
 
     - name: 4. Deploy to Production
       run: echo "🚀 Успешная раскатка на Production сервер!"
