@@ -17,7 +17,7 @@
     "test": "node server/test/simulate.mjs && node server/test/features.mjs",
     "test:unit": "node --test --test-reporter=spec server/test/unit/",
     "test:unit:cov": "c8 --reporter=text --reporter=html --include='server/game.js' --include='server/bots.js' --include='server/economy.js' node --test server/test/unit/",
-    "test:all": "npm run test:unit && npm run test"
+    "test:all": "npm run test:unit && npm run test",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier . --write",
