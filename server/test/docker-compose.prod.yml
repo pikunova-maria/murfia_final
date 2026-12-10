@@ -3,9 +3,9 @@ services:
     build: .
     image: murfia:${IMAGE_TAG:-local}
     ports:
-      - "80:80"
+      - "5173:5173"
     environment:
-      PORT: 80
+      PORT: 5173
       MURFIA_DB: /data/prod.db
     volumes:
       - prod_data:/data
