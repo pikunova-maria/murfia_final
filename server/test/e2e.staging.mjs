@@ -1,7 +1,7 @@
 import assert from "node:assert";
 import { io } from "socket.io-client";
 
-const BASE = process.env.STAGING_URL || "http://localhost:8080";
+const BASE = process.env.STAGING_URL || "http://https://murfia-online.onrender.com/";
 
 // Простой health-чек перед сокетами
 async function checkHealth() {
