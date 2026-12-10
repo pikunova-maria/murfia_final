@@ -18,6 +18,11 @@
     "test:unit": "node --test --test-reporter=spec server/test/unit/",
     "test:unit:cov": "c8 --reporter=text --reporter=html --include='server/game.js' --include='server/bots.js' --include='server/economy.js' node --test server/test/unit/",
     "test:all": "npm run test:unit && npm run test"
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier . --write",
+    "format:check": "prettier . --check",
+    "quality": "npm run lint && npm run format:check && npm run typecheck && npm test"
   },
   "dependencies": {
     "express": "^4.21.2",
