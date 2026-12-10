@@ -1,0 +1,15 @@
+services:
+  app:
+    build: .
+    image: murfia:${IMAGE_TAG:-local}
+    ports:
+      - "80:80"
+    environment:
+      PORT: 80
+      MURFIA_DB: /data/prod.db
+    volumes:
+      - prod_data:/data
+    restart: always
+
+volumes:
+  prod_data:
