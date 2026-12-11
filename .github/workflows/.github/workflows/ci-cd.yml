@@ -1,0 +1,111 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  IMAGE_TAG: sha-${{ github.sha }}
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build-test:
+    name: Build, lint & unit tests
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm run test
+
+      - name: Log in to registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+
+  deploy-staging:
+    name: Deploy to Staging
+    needs: build-test
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy staging
+        run: |
+          IMAGE_TAG=${{ env.IMAGE_TAG }} \
+          docker compose -f docker-compose.staging.yml pull
+          IMAGE_TAG=${{ env.IMAGE_TAG }} \
+          docker compose -f docker-compose.staging.yml up -d
+
+      - name: Wait for staging health
+        run: |
+          until curl -sf http://localhost:8080/health | grep -q '"ok":true'; do
+            echo "Waiting for staging..."
+            sleep 5
+          done
+
+  e2e-staging:
+    name: E2E against Staging
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Run e2e against Staging
+        run: npm run test:e2e:staging
+        env:
+          STAGING_URL: ${{ vars.STAGING_URL }}
+
+  deploy-production:
+    name: Deploy to Production
+    needs: e2e-staging
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Deploy production
+        run: |
+          IMAGE_TAG=${{ env.IMAGE_TAG }} \
+          docker compose -f docker-compose.prod.yml pull
+          IMAGE_TAG=${{ env.IMAGE_TAG }} \
+          docker compose -f docker-compose.prod.yml up -d
+
+      - name: Verify production
+        run: |
+          until curl -sf http://localhost/health | grep -q '"ok":true'; do
+            echo "Waiting for production..."
+            sleep 5
+          done
