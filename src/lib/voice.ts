@@ -189,6 +189,7 @@ class VoiceChat {
         if (cand) {
           if (p.remoteSet) await p.pc.addIceCandidate(cand).catch(() => undefined);
           else p.pending.push(cand);
+        }
       }
     } catch { /* сбой одного соединения не ломает остальные */ }
   }
