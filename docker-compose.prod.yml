@@ -1,6 +1,6 @@
 services:
   murfia-prod:
-    image: murfia:sha-${COMMIT_SHA:-latest}
+    image: ghcr.io/pikunova-maria/murfia_final:${IMAGE_TAG:-latest}
     build:
       context: .
     ports:
