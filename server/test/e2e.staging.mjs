@@ -23,7 +23,13 @@ function testSocketFlow() {
 
 socket.on("connect", () => {
       console.log("Socket connected:", socket.id);
-      socket.emit("profile:update", { name: "E2E-Кот" }, () => {
+      socket.emit("profile:login", { name: "E2E-Кот" }, (loginRes) => {
+        if (loginRes?.error){
+          clearTimeout(timer);
+          socket.disconnect();
+          return reject(new Error(`No room code in room:create ack: ${JSON.stringify(created)}`));
+        }
+        
         socket.emit("room:create", { maxPlayers: 2, isPublic: false }, (created) => {
           if (!created?.code) {
             clearTimeout(timer);
