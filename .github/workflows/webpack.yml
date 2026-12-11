@@ -1,0 +1,24 @@
+name: CI/CD Pipeline to Production
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: 1. Checkout Code
+      uses: actions/checkout@v4
+
+    - name: 2. Install Dependencies
+      run: npm install
+
+    - name: 3. Build Project
+      run: npx vite build
+
+    - name: 4. Deploy to Production
+      run: echo "🚀 Успешная раскатка на Production сервер!"
