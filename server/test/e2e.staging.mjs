@@ -21,23 +21,25 @@ function testSocketFlow() {
       reject(new Error("E2E timeout"));
     }, 10_000);
 
-    socket.on("connect", () => {
+socket.on("connect", () => {
       console.log("Socket connected:", socket.id);
-      socket.emit("room:create", { maxPlayers: 2, isPublic: false }, (created) => {
-        if (!created?.code) {
-          clearTimeout(timer);
-          socket.disconnect();
-          return reject(new Error(`No room code in room:create ack: ${JSON.stringify(created)}`));
-        }
-
-        socket.emit("room:join", { code: created.code }, (joined) => {
-          clearTimeout(timer);
-          socket.disconnect();
-          if (joined?.error) {
-            return reject(new Error(`room:join error: ${joined.error}`));
+      socket.emit("profile:update", { name: "E2E-Кот" }, () => {
+        socket.emit("room:create", { maxPlayers: 2, isPublic: false }, (created) => {
+          if (!created?.code) {
+            clearTimeout(timer);
+            socket.disconnect();
+            return reject(new Error(`No room code in room:create ack: ${JSON.stringify(created)}`));
           }
-          assert.strictEqual(joined?.code, created.code);
-          resolve();
+
+          socket.emit("room:join", { code: created.code }, (joined) => {
+            clearTimeout(timer);
+            socket.disconnect();
+            if (joined?.error) {
+              return reject(new Error(`room:join error: ${joined.error}`));
+            }
+            assert.strictEqual(joined?.code, created.code);
+            resolve();
+          });
         });
       });
     });
