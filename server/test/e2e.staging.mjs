@@ -16,24 +16,36 @@ async function checkHealth() {
 function testSocketFlow() {
   return new Promise((resolve, reject) => {
     const socket = io(BASE, { transports: ["websocket"] });
+    const timer = setTimeout(() => {
+      socket.disconnect();
+      reject(new Error("E2E timeout"));
+    }, 10_000);
 
     socket.on("connect", () => {
       console.log("Socket connected:", socket.id);
-      socket.emit("join_room", { roomId: "e2e-test-room" });
-    });
+      socket.emit("room:create", { maxPlayers: 2, isPublic: false }, (created) => {
+        if (!created?.code) {
+          clearTimeout(timer);
+          socket.disconnect();
+          return reject(new Error(`No room code in room:create ack: ${JSON.stringify(created)}`));
+        }
 
-    socket.on("room_joined", (payload) => {
-      assert.ok(payload.roomId, "roomId должен присутствовать");
-      socket.disconnect();
-      resolve();
+        socket.emit("room:join", { code: created.code }, (joined) => {
+          clearTimeout(timer);
+          socket.disconnect();
+          if (joined?.error) {
+            return reject(new Error(`room:join error: ${joined.error}`));
+          }
+          assert.strictEqual(joined?.code, created.code);
+          resolve();
+        });
+      });
     });
 
     socket.on("connect_error", (err) => {
+      clearTimeout(timer);
       reject(new Error(`Socket connect error: ${err.message}`));
     });
-
-    // Таймаут, чтобы e2e не висел вечно
-    setTimeout(() => reject(new Error("E2E timeout")), 10_000);
   });
 }
 
