@@ -185,8 +185,10 @@ class VoiceChat {
       } else {
         const p = this.peers.get(from);
         if (!p) return;
-        if (p.remoteSet) await p.pc.addIceCandidate(data.candidate as RTCIceCandidateInit).catch(() => undefined);
-        else p.pending.push(data.candidate);
+        const cand = (data as { candidate?: RTCIceCandidateInit }).candidate;
+        if (cand) {
+          if (p.remoteSet) await p.pc.addIceCandidate(cand).catch(() => undefined);
+          else p.pending.push(cand);
       }
     } catch { /* сбой одного соединения не ломает остальные */ }
   }
