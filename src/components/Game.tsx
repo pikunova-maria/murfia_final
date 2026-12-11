@@ -29,7 +29,7 @@ export default function Game({ view }: { view: GameView }) {
   const { me, phase } = view;
 
   // Выбор сбрасывается при смене шага/фазы
-  //useEffect(() => { setPicked([]); }, [phase, view.step, view.night]);
+  useEffect(() => { setPicked([]); }, [phase, view.step, view.night]);
 
   const isAlive = (id: string) => view.players.find((p) => p.id === id)?.alive ?? false;
   const watching = me.spectator || me.narrator;
