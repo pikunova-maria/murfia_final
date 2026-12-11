@@ -1,15 +1,16 @@
 services:
-  app:
-    build: .
-    image: murfia:${IMAGE_TAG:-local}
+  murfia-prod:
+    image: murfia:sha-${COMMIT_SHA:-latest}
+    build:
+      context: .
     ports:
-      - "5173:5173"
+      - "80:80"
     environment:
-      PORT: 5173
-      MURFIA_DB: /data/prod.db
+      - PORT=80
+      - MURFIA_DB=/data/prod.db
     volumes:
-      - prod_data:/data
+      - murfia_prod_data:/data
     restart: always
 
 volumes:
-  prod_data:
+  murfia_prod_data:
