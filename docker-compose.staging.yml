@@ -11,3 +11,6 @@ services:
     volumes:
       - murfia_staging_data:/data
     restart: always
+
+volumes:
+  murfia_staging_data
