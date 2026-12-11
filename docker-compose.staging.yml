@@ -1,15 +1,13 @@
 services:
-  app:
-    build: .
-    image: murfia:${IMAGE_TAG:-local}
+  murfia-staging:
+    image: murfia:sha-${COMMIT_SHA:-latest}
+    build:
+      context: .
     ports:
-      - "5173:5173"
+      - "8080:8080"
     environment:
-      PORT: 5173
-      MURFIA_DB: /data/staging.db
+      - PORT=8080
+      - MURFIA_DB=/data/staging.db
     volumes:
-      - staging_data:/data
+      - murfia_staging_data:/data
     restart: always
-
-volumes:
-  staging_data:
