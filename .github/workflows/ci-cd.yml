@@ -75,8 +75,8 @@ jobs:
           echo "Waiting for Staging to serve version ${{ env.IMAGE_TAG }}..."
           for i in $(seq 1 18); do
             RESP=$(curl -sf https://murfia-staging.onrender.com/health || true)
-            echo "Attempt $i:$RESP"
-            if echo "$RESP" | grep -q '"ok":true' && echo "$RESP" \vert{} grep -q "${{ env.IMAGE_TAG }}"; then
+            echo "Attempt $i: $RESP"
+            if echo "$RESP" | grep -q '"ok":true' && echo "$RESP" | grep -q "${{ env.IMAGE_TAG }}"; then
               echo "Staging updated to ${{ env.IMAGE_TAG }}!"
               exit 0
             fi
@@ -127,4 +127,14 @@ jobs:
       - name: Verify production (${{ env.IMAGE_TAG }})
         run: |
           echo "Waiting for Production to serve version ${{ env.IMAGE_TAG }}..."
-          for i in $(seq 1
+          for i in $(seq 1 18); do
+            RESP=$(curl -sf https://murfia-prod-docker.onrender.com/health || true)
+            echo "Attempt $i: $RESP"
+            if echo "$RESP" | grep -q '"ok":true' && echo "$RESP" | grep -q "${{ env.IMAGE_TAG }}"; then
+              echo "Production updated to ${{ env.IMAGE_TAG }}!"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Timeout waiting for Production version ${{ env.IMAGE_TAG }}"
+          exit 1
