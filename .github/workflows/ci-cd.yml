@@ -32,6 +32,7 @@ jobs:
       - run: npm run test
 
       - name: Log in to registry
+        if: github.event_name == 'push'
         uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
@@ -39,39 +40,56 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push Docker image
+        if: github.event_name == 'push'
         uses: docker/build-push-action@v5
         with:
           context: .
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:latest
+          build-args: |
+            APP_VERSION=${{ env.IMAGE_TAG }}
 
   deploy-staging:
     name: Deploy to Staging
     needs: build-test
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
     environment: staging
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Deploy staging
+      - name: Deploy image ${{ env.IMAGE_TAG }} to Render Staging
         run: |
-          IMAGE_TAG=${{ env.IMAGE_TAG }} \
-          docker compose -f docker-compose.staging.yml pull
-          IMAGE_TAG=${{ env.IMAGE_TAG }} \
-          docker compose -f docker-compose.staging.yml up -d
+          FULL_IMAGE="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}"
+          echo "Deploying image to Staging: ${FULL_IMAGE}"
 
-      - name: Wait for staging health
+          curl -f -X PATCH "https://api.render.com/v1/services/${{ secrets.RENDER_STAGING_SERVICE_ID }}" \
+            -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d "{\"image\":{\"imagePath\":\"${FULL_IMAGE}\"}}"
+
+          curl -f -X POST "${{ secrets.RENDER_STAGING_DEPLOY_HOOK }}"
+
+      - name: Wait for staging health (${{ env.IMAGE_TAG }})
         run: |
-          until curl -sf https://murfia-staging.onrender.com/health | grep -q '"ok":true'; do
-            echo "Waiting for staging..."
-            sleep 5
+          echo "Waiting for Staging to serve version ${{ env.IMAGE_TAG }}..."
+          for i in $(seq 1 18); do
+            RESP=$(curl -sf https://murfia-staging.onrender.com/health || true)
+            echo "Attempt $i:$RESP"
+            if echo "$RESP" | grep -q '"ok":true' && echo "$RESP" \vert{} grep -q "${{ env.IMAGE_TAG }}"; then
+              echo "Staging updated to ${{ env.IMAGE_TAG }}!"
+              exit 0
+            fi
+            sleep 10
           done
+          echo "Timeout waiting for Staging version ${{ env.IMAGE_TAG }}"
+          exit 1
 
   e2e-staging:
     name: E2E against Staging
     needs: deploy-staging
     runs-on: ubuntu-latest
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
     steps:
       - uses: actions/checkout@v4
 
@@ -91,21 +109,22 @@ jobs:
     name: Deploy to Production
     needs: e2e-staging
     runs-on: ubuntu-latest
-    if: github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     environment: production
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Deploy production
+      - name: Deploy image ${{ env.IMAGE_TAG }} to Render Production
         run: |
-          IMAGE_TAG=${{ env.IMAGE_TAG }} \
-          docker compose -f docker-compose.prod.yml pull
-          IMAGE_TAG=${{ env.IMAGE_TAG }} \
-          docker compose -f docker-compose.prod.yml up -d
+          FULL_IMAGE="${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.IMAGE_TAG }}"
+          echo "Promoting image to Production: ${FULL_IMAGE}"
 
-      - name: Verify production
+          curl -f -X PATCH "https://api.render.com/v1/services/${{ secrets.RENDER_PROD_SERVICE_ID }}" \
+            -H "Authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
+            -H "Content-Type: application/json" \
+            -d "{\"image\":{\"imagePath\":\"${FULL_IMAGE}\"}}"
+
+          curl -f -X POST "${{ secrets.RENDER_PROD_DEPLOY_HOOK }}"
+
+      - name: Verify production (${{ env.IMAGE_TAG }})
         run: |
-          until curl -sf https://murfia-online.onrender.com/health | grep -q '"ok":true'; do
-            echo "Waiting for production..."
-            sleep 5
-          done
+          echo "Waiting for Production to serve version ${{ env.IMAGE_TAG }}..."
+          for i in $(seq 1
