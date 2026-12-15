@@ -2,12 +2,16 @@ services:
   murfia-prod:
     image: ghcr.io/pikunova-maria/murfia_final:${IMAGE_TAG:-latest}
     build:
-      context: .
+      context: ../..
+      dockerfile: Dockerfile
+      args:
+        APP_VERSION: ${IMAGE_TAG:-latest}
     ports:
-      - "80:80"
+      - "8080:8080"
     environment:
-      - PORT=80
+      - PORT=8080
       - MURFIA_DB=/data/prod.db
+      - APP_VERSION=${IMAGE_TAG:-latest}
     volumes:
       - murfia_prod_data:/data
     restart: always

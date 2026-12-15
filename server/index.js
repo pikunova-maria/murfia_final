@@ -21,6 +21,31 @@ const DIST = join(__dirname, '..', 'dist');
 
 const app = express();
 const httpServer = createServer(app);
+const APP_VERSION = process.env.APP_VERSION || 'dev';
+const startTime = Date.now();
+
+const metrics = {
+  httpRequestsTotal: 0,
+  httpErrorsTotal: 0,
+  socketErrorsTotal: 0,
+  responseTimesMs: [],
+};
+
+app.use((req, res, next) => {
+  const start = performance.now();
+  res.on('finish', () => {
+    const duration = performance.now() - start;
+    metrics.httpRequestsTotal += 1;
+    if (res.statusCode >= 400) {
+      metrics.httpErrorsTotal += 1;
+    }
+    metrics.responseTimesMs.push(duration);
+    if (metrics.responseTimesMs.length > 100) {
+      metrics.responseTimesMs.shift();
+    }
+  });
+  next();
+});
 
 /** @type {import('socket.io').Server<import('../shared/types').ClientToServerEvents, import('../shared/types').ServerToClientEvents>} */
 const io = new Server(httpServer, {
@@ -50,13 +75,29 @@ const voice = new VoiceHub((pid, event, payload) => {
 });
 
 // ---------------- HTTP ----------------
-app.get('/health', (_req, res) => res.json({ ok: true, rooms: manager.rooms.size, db: store.kind }));
-console.log('🔍 Сервер ищет статику по пути:', DIST);
-console.log('🔍 Папка существует?', existsSync(DIST));
-if (existsSync(DIST)) {
-  app.use(express.static(DIST));
-  app.get('*', (_req, res) => res.sendFile(join(DIST, 'index.html')));
-}
+app.get('/health', (req, res) => {
+  const times = metrics.responseTimesMs;
+  const avgLatencyMs = times.length
+    ? Number((times.reduce((a, b) => a + b, 0) / times.length).toFixed(2))
+    : 0;
+  const errorRate = metrics.httpRequestsTotal > 0
+    ? Number(((metrics.httpErrorsTotal / metrics.httpRequestsTotal) * 100).toFixed(2))
+    : 0;
+
+  res.json({
+    ok: true,
+    version: APP_VERSION,
+    uptimeSec: Math.floor((Date.now() - startTime) / 1000),
+    rooms: typeof manager?.rooms?.size === 'number' ? manager.rooms.size : (manager?.list?.().length ?? 0),
+    db: 'sqlite',
+    metrics: {
+      requestsTotal: metrics.httpRequestsTotal,
+      errorsTotal: metrics.httpErrorsTotal + metrics.socketErrorsTotal,
+      errorRatePercent: errorRate,
+      avgResponseTimeMs: avgLatencyMs,
+    },
+  });
+});
 
 // ---------------- Socket.IO ----------------
 /** Обёртка обработчика: ловит ошибки и отвечает через ack, ничего не роняя */
@@ -66,6 +107,7 @@ const handle = (socket, fn) => (...args) => {
     const res = fn(...args.filter((a) => typeof a !== 'function')) || {};
     ack?.({ ok: true, ...res });
   } catch (err) {
+     metrics.socketErrorsTotal += 1;
     if (!(err instanceof GameError)) console.error('Ошибка обработчика:', err);
     ack?.({ ok: false, error: err instanceof GameError ? err.message : 'Мяу?! Что-то пошло не так 🙀' });
   }
