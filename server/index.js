@@ -21,7 +21,12 @@ const DIST = join(__dirname, '..', 'dist');
 
 const app = express();
 const httpServer = createServer(app);
-const APP_VERSION = process.env.APP_VERSION || 'dev';
+const APP_VERSION =
+  process.env.APP_VERSION ||
+  process.env.IMAGE_TAG ||
+  process.env.RENDER_GIT_COMMIT ||
+  process.env.GITHUB_SHA ||
+  'dev';
 const startTime = Date.now();
 
 const metrics = {
@@ -46,6 +51,10 @@ app.use((req, res, next) => {
   });
   next();
 });
+
+if (existsSync(DIST)) {
+  app.use(express.static(DIST));
+}
 
 /** @type {import('socket.io').Server<import('../shared/types').ClientToServerEvents, import('../shared/types').ServerToClientEvents>} */
 const io = new Server(httpServer, {
@@ -99,6 +108,17 @@ app.get('/health', (req, res) => {
   });
 });
 
+if (existsSync(DIST)) {
+  app.get('*', (req, res, next) => {
+    if (req.path === '/health' || req.path.startsWith('/socket.io')) return next();
+    const indexHtml = join(DIST, 'index.html');
+    if (existsSync(indexHtml)) {
+      return res.sendFile(indexHtml);
+    }
+    return next();
+  });
+}
+
 // ---------------- Socket.IO ----------------
 /** Обёртка обработчика: ловит ошибки и отвечает через ack, ничего не роняя */
 const handle = (socket, fn) => (...args) => {
@@ -107,7 +127,7 @@ const handle = (socket, fn) => (...args) => {
     const res = fn(...args.filter((a) => typeof a !== 'function')) || {};
     ack?.({ ok: true, ...res });
   } catch (err) {
-     metrics.socketErrorsTotal += 1;
+    metrics.socketErrorsTotal += 1;
     if (!(err instanceof GameError)) console.error('Ошибка обработчика:', err);
     ack?.({ ok: false, error: err instanceof GameError ? err.message : 'Мяу?! Что-то пошло не так 🙀' });
   }
